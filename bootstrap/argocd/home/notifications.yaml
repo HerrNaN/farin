@@ -1,0 +1,31 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: argocd-notifications-cm
+data:
+  service.github: |
+    appID: $handlat-github-app-id
+    installationID: $handlat-github-installation-id
+    privateKey: $handlat-github-private-key
+  trigger.handlat-preview-deployed: |
+    - when: >-
+        app.status?.operationState?.phase == 'Succeeded' and
+        app.status.sync.status == 'Synced' and
+        app.status.health.status == 'Healthy' and
+        len(app.status.operationState.syncResult?.revisions ?? []) > 0 and
+        app.status.operationState.syncResult.revisions[0] matches '[.]g[0-9a-f]{40}$'
+      oncePer: app.status.operationState.syncResult.revisions[0]
+      send: [handlat-preview-deployed]
+  template.handlat-preview-deployed: |
+    message: "Handlat preview {{ .app.spec.destination.namespace }} is ready."
+    github:
+      repoURLPath: https://github.com/HerrNaN/handlat
+      # Index 0 is the preview chart. The second source is the Namespace chart.
+      revisionPath: '{{ regexFind "[0-9a-f]{40}$" (index .app.status.operationState.syncResult.revisions 0) }}'
+      deployment:
+        state: success
+        environment: '{{ .app.spec.destination.namespace }}'
+        environmentURL: 'https://{{ .app.spec.destination.namespace }}.preview.handlat.app'
+        autoMerge: false
+        requiredContexts: []
+        transientEnvironment: true
