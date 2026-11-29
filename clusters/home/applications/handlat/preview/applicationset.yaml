@@ -20,6 +20,8 @@ spec:
   template:
     metadata:
       name: 'handlat-pr-{{ .number }}'
+      annotations:
+        notifications.argoproj.io/subscribe.handlat-preview-deployed.github: ''
       finalizers:
         - resources-finalizer.argocd.argoproj.io
     spec:

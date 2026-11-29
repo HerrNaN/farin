@@ -4,3 +4,4 @@ resources:
   - storageclass.yaml
   - project.yaml
   - applicationset.yaml
+  - notifications.yaml
