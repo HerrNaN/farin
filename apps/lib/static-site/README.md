@@ -1,6 +1,6 @@
 # Static sites
 
-Add new sites to [Farin's site catalog](../../static-sites/values.yaml). Each generated Application uses this chart to serve one site.
+Add new sites to [the home cluster's site list](../../../clusters/home/applications/static-sites.yaml). Each generated Application uses this chart to serve one site.
 
 ## Kustomize component
 

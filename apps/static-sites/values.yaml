@@ -1,2 +1,2 @@
-sites:
-  purl.emycia.com: ghcr.io/herrnan/purl:latest
+sites: {}
+namespaceOverrides: {}

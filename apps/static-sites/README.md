@@ -1,24 +1,22 @@
 # Farin static sites
 
-Add the domain and a public OCI image to `values.yaml`.
+Add one entry under `sites` in the [home cluster Application](../../clusters/home/applications/static-sites.yaml). The chart defaults to an empty site list.
 
 ```yaml
 sites:
   purl.emycia.com: ghcr.io/herrnan/purl:latest
 ```
 
-Point DNS for each domain at Farin's Traefik ingress. The catalog creates a separate ApplicationSet and Argo CD Application for each domain. Each Application owns the site's namespace, Deployment, Service, and HTTPS Ingress. The ApplicationSet checks the OCI reference every two minutes and passes its digest to the Application. A registry error leaves the current Application intact. Use an `@sha256:…` reference to pin a specific build.
+Use a public OCI image with the web files at its root. Point the domain's DNS at Farin's Traefik ingress. Each domain gets an ApplicationSet and an Argo CD Application with its own namespace, Static Web Server Deployment, Service, and HTTPS Ingress. The server mounts the OCI image read-only at `/public`.
 
-## One-time setup
+## Updates
 
-Create an Opaque Secret named `static-sites-oci-token` in `argocd`, with key `token` containing a randomly generated shared token without a trailing newline. Label it `app.kubernetes.io/part-of=argocd`. The ApplicationSet controller and its internal OCI generator use it to authenticate requests. Site publishers need no credentials or deployment changes.
+The home Application installs Argo CD Image Updater and its CRD. The controller runs with permissions scoped to the `argocd` namespace. Every five minutes it checks the digest behind each configured tag. An omitted tag means `:latest`. A changed digest updates the generated Application's Helm `image` parameter, which changes the Deployment's image volume and triggers a rollout. The ApplicationSet leaves that parameter under Image Updater's control.
 
-```sh
-openssl rand -hex 32 | tr -d '\n' |
-  kubectl -n argocd create secret generic static-sites-oci-token \
-    --from-file=token=/dev/stdin --dry-run=client -o yaml |
-  kubectl label --local -f - app.kubernetes.io/part-of=argocd -o yaml |
-  kubectl create -f -
-```
+Publish to the same tag to deploy a new build. Public images need no registry secret, webhook, or Git write access. The override lives in Argo CD and is resolved again if the Application is recreated. To keep a build fixed, specify the image with an `@sha256:…` digest. Pinned sites have no update policy.
 
-The legacy Argo CD Application named `purl` now manages the catalog. Its pruning stays disabled during the handoff so it cannot delete existing Purl resources before the generated site Application adopts them. After the generated site Application has synced and owns the Purl namespace, Deployment, Service, and Ingress, enable automatic pruning in `clusters/home/applications/static-sites.yaml` so removing a catalog entry also removes its ApplicationSet.
+## Purl migration
+
+The parent Application keeps its existing name, `purl`. The `namespaceOverrides` entry keeps Purl in its original namespace. New sites get a generated namespace automatically.
+
+Parent pruning is disabled during adoption to protect the existing Purl resources. Once the generated Application owns the namespace, Deployment, Service, and Ingress, enable parent pruning in the home cluster Application. Until then, removing an entry from Git leaves its ApplicationSet and update policy in place.

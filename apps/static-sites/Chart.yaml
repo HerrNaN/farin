@@ -1,5 +1,5 @@
 apiVersion: v2
 name: static-sites
-description: The Farin static-site catalog and OCI ApplicationSet generator
+description: Per-site ApplicationSets and OCI image update policies
 version: 0.1.0
 type: application

@@ -8,16 +8,37 @@ metadata:
     - resources-finalizer.argocd.argoproj.io
 spec:
   project: default
-  source:
-    repoURL: https://github.com/HerrNaN/farin.git
-    targetRevision: main
-    path: apps/static-sites
-    helm:
-      releaseName: static-sites
+  # Install the ImageUpdater CRD in the same sync as the policies that use it.
+  sources:
+    - repoURL: https://argoproj.github.io/argo-helm
+      chart: argocd-image-updater
+      targetRevision: 1.5.3
+      helm:
+        releaseName: argocd-image-updater
+        valuesObject:
+          createClusterRoles: false
+          config:
+            interval: 5m
+          crds:
+            annotations:
+              argocd.argoproj.io/sync-wave: "-1"
+    - repoURL: https://github.com/HerrNaN/farin.git
+      targetRevision: main
+      path: apps/static-sites
+      helm:
+        releaseName: static-sites
+        valuesObject:
+          sites:
+            purl.emycia.com: ghcr.io/herrnan/purl:latest
+          # Keep the existing Purl namespace during adoption.
+          namespaceOverrides:
+            purl.emycia.com: purl
   destination:
     server: https://kubernetes.default.svc
     namespace: argocd
   syncPolicy:
+    retry:
+      limit: 5
     automated:
       # Retain Purl's existing resources while the generated Application acquires ownership.
       prune: false
