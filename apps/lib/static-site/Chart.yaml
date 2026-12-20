@@ -1,0 +1,5 @@
+apiVersion: v2
+name: static-site
+description: Serve an OCI image of static files over HTTPS
+version: 0.1.0
+type: application

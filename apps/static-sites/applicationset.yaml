@@ -13,7 +13,7 @@ spec:
   # Keep the digest written by Image Updater when reconciling Applications.
   ignoreApplicationDifferences:
     - jsonPointers:
-        - /spec/source/kustomize/images
+        - /spec/source/helm/parameters
   template:
     metadata:
       # The hash distinguishes domains that share a shortened namespace prefix.
@@ -23,6 +23,7 @@ spec:
       annotations:
         argocd-image-updater.argoproj.io/image-list: 'content={{ .image }}{{ if not (contains ":" (base .image)) }}:latest{{ end }}'
         argocd-image-updater.argoproj.io/content.update-strategy: digest
+        argocd-image-updater.argoproj.io/content.helm.image-spec: image
         # The content is mounted as an image volume, outside Argo CD's container list.
         argocd-image-updater.argoproj.io/content.force-update: "true"
     spec:
@@ -31,26 +32,11 @@ spec:
         repoURL: https://github.com/HerrNaN/farin.git
         targetRevision: main
         path: apps/lib/static-site
-        kustomize:
-          namespace: *siteName
-          patches:
-            - target:
-                kind: Deployment
-                name: site
-              patch: |
-                - op: replace
-                  path: /spec/template/spec/volumes/0/image/reference
-                  value: {{ .image | toJson }}
-            - target:
-                kind: Ingress
-                name: site
-              patch: |
-                - op: replace
-                  path: /spec/rules/0/host
-                  value: {{ .domain | toJson }}
-                - op: replace
-                  path: /spec/tls/0/hosts/0
-                  value: {{ .domain | toJson }}
+        helm:
+          releaseName: static-site
+          valuesObject:
+            domain: '{{ .domain }}'
+            image: '{{ .image }}'
       destination:
         server: https://kubernetes.default.svc
         namespace: *siteName

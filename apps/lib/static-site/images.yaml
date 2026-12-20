@@ -1,4 +1,0 @@
-# Kustomize's images transformer needs the image volume field as well as container images.
-images:
-  - kind: Deployment
-    path: spec/template/spec/volumes/image/reference

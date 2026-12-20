@@ -2,6 +2,7 @@ apiVersion: apps/v1
 kind: Deployment
 metadata:
   name: site
+  namespace: {{ .Release.Namespace }}
   labels:
     app.kubernetes.io/name: site
 spec:
@@ -73,5 +74,5 @@ spec:
       volumes:
         - name: content
           image:
-            reference: site-content
+            reference: {{ required "A site image is required" .Values.image | quote }}
             pullPolicy: IfNotPresent

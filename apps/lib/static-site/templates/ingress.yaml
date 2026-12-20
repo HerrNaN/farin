@@ -1,7 +1,9 @@
+{{- $domain := required "A site domain is required" .Values.domain }}
 apiVersion: networking.k8s.io/v1
 kind: Ingress
 metadata:
   name: site
+  namespace: {{ .Release.Namespace }}
   annotations:
     cert-manager.io/cluster-issuer: letsencrypt-production
     traefik.ingress.kubernetes.io/router.entrypoints: websecure
@@ -9,10 +11,10 @@ metadata:
 spec:
   ingressClassName: traefik
   tls:
-    - hosts: [site.invalid]
+    - hosts: [{{ $domain | quote }}]
       secretName: site-tls
   rules:
-    - host: site.invalid
+    - host: {{ $domain | quote }}
       http:
         paths:
           - path: /
