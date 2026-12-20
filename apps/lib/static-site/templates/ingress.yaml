@@ -1,7 +1,9 @@
+{{- $domain := required "A site domain is required" .Values.domain }}
 apiVersion: networking.k8s.io/v1
 kind: Ingress
 metadata:
-  name: purl
+  name: site
+  namespace: {{ .Release.Namespace }}
   annotations:
     cert-manager.io/cluster-issuer: letsencrypt-production
     traefik.ingress.kubernetes.io/router.entrypoints: websecure
@@ -9,17 +11,16 @@ metadata:
 spec:
   ingressClassName: traefik
   tls:
-    - hosts:
-        - purl.emycia.com
-      secretName: purl-tls
+    - hosts: [{{ $domain | quote }}]
+      secretName: site-tls
   rules:
-    - host: purl.emycia.com
+    - host: {{ $domain | quote }}
       http:
         paths:
           - path: /
             pathType: Prefix
             backend:
               service:
-                name: purl
+                name: site
                 port:
                   number: 80

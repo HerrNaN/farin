@@ -5,7 +5,8 @@ resources:
   - cert-manager.yaml
   - letsencrypt-production.yaml
   - hello-world.yaml
-  - purl.yaml
+  - argocd-image-updater.yaml
+  - ../../../apps/static-sites
   - local-path-provisioner.yaml
   - handlat/preview
   - handlat/production
@@ -14,3 +15,5 @@ resources:
   - handlat-labs-backup-daily.yaml
   - handlat-labs-backup-weekly.yaml
   - handlat-labs-backup-monthly.yaml
+patches:
+  - path: static-sites.yaml

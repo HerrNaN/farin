@@ -1,0 +1,43 @@
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: argocd-image-updater
+  namespace: argocd
+  finalizers:
+    - resources-finalizer.argocd.argoproj.io
+spec:
+  project: default
+  source:
+    repoURL: https://argoproj.github.io/argo-helm
+    chart: argocd-image-updater
+    targetRevision: 1.5.3
+    helm:
+      valuesObject:
+        createClusterRoles: false
+        config:
+          interval: 5m
+        crds:
+          install: true
+          annotations:
+            # Argo CD installs the CRD automatically before syncing the policy.
+            argocd.argoproj.io/sync-wave: "-1"
+        extraObjects:
+          - apiVersion: argocd-image-updater.argoproj.io/v1alpha1
+            kind: ImageUpdater
+            metadata:
+              name: static-sites
+              namespace: argocd
+            spec:
+              applicationRefs:
+                - namePattern: "site-*"
+                  labelSelectors:
+                    matchLabels:
+                      app.kubernetes.io/part-of: static-sites
+                  useAnnotations: true
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: argocd
+  syncPolicy:
+    automated:
+      prune: true
+      selfHeal: true

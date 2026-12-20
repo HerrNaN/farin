@@ -1,0 +1,45 @@
+apiVersion: argoproj.io/v1alpha1
+kind: ApplicationSet
+metadata:
+  name: static-sites
+  namespace: argocd
+spec:
+  goTemplate: true
+  goTemplateOptions: ["missingkey=error"]
+  # Each cluster supplies its own list of domains and images.
+  generators:
+    - list:
+        elements: []
+  # Keep the digest written by Image Updater when reconciling Applications.
+  ignoreApplicationDifferences:
+    - jsonPointers:
+        - /spec/source/helm/parameters
+  template:
+    metadata:
+      name: &siteName 'site-{{ .domain | replace "." "-" }}'
+      labels:
+        app.kubernetes.io/part-of: static-sites
+      annotations:
+        argocd-image-updater.argoproj.io/image-list: 'content={{ .image }}'
+        argocd-image-updater.argoproj.io/content.update-strategy: digest
+        argocd-image-updater.argoproj.io/content.helm.image-spec: image
+        # The content is mounted as an image volume, outside Argo CD's container list.
+        argocd-image-updater.argoproj.io/content.force-update: "true"
+    spec:
+      project: default
+      source:
+        repoURL: https://github.com/HerrNaN/farin.git
+        targetRevision: main
+        path: apps/lib/static-site
+        helm:
+          releaseName: static-site
+          valuesObject:
+            domain: '{{ .domain }}'
+            image: '{{ .image }}'
+      destination:
+        server: https://kubernetes.default.svc
+        namespace: *siteName
+      syncPolicy:
+        automated:
+          prune: true
+          selfHeal: true

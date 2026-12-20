@@ -1,0 +1,11 @@
+apiVersion: argoproj.io/v1alpha1
+kind: ApplicationSet
+metadata:
+  name: static-sites
+  namespace: argocd
+spec:
+  generators:
+    - list:
+        elements:
+          - domain: purl.emycia.com
+            image: ghcr.io/herrnan/purl:latest
