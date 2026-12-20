@@ -1,3 +1,8 @@
+{{- $image := required "A site image is required" .Values.image }}
+{{- /* Require a tag before any digest added by Image Updater. */}}
+{{- if not (regexMatch "^[^@]+:[^/:@]+(@.*)?$" $image) }}
+{{- fail "Specify an explicit site image tag, for example ghcr.io/example/site:latest" }}
+{{- end }}
 apiVersion: apps/v1
 kind: Deployment
 metadata:
@@ -74,5 +79,5 @@ spec:
       volumes:
         - name: content
           image:
-            reference: {{ required "A site image is required" .Values.image | quote }}
+            reference: {{ $image | quote }}
             pullPolicy: IfNotPresent

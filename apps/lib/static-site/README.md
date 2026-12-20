@@ -1,6 +1,6 @@
 # Static sites
 
-Add a domain and public OCI image to [the home cluster's site list](../../../clusters/home/applications/static-sites.yaml).
+Add a domain and a public OCI image with an explicit tag to [the home cluster's site list](../../../clusters/home/applications/static-sites.yaml).
 
 ```yaml
 - domain: purl.emycia.com
@@ -15,6 +15,6 @@ Kustomize merges the cluster's list into the [shared ApplicationSet](../../stati
 
 ## Automatic updates
 
-[Argo CD Image Updater](../../../clusters/home/applications/argocd-image-updater.yaml) checks each site's tag every five minutes. Omitting the tag selects `:latest`.
+[Argo CD Image Updater](../../../clusters/home/applications/argocd-image-updater.yaml) checks each site's tag every five minutes.
 
 When the digest changes, Image Updater sets the Application's Helm `image` parameter to the full image reference with its digest. This overrides the initial chart value and triggers a rollout of the [Deployment](templates/deployment.yaml). The server image stays pinned. Publishers only need to push to the same tag. No webhook or Git write access is required.

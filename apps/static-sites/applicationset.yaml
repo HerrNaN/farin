@@ -20,7 +20,7 @@ spec:
       labels:
         app.kubernetes.io/part-of: static-sites
       annotations:
-        argocd-image-updater.argoproj.io/image-list: 'content={{ .image }}{{ if not (contains ":" (base .image)) }}:latest{{ end }}'
+        argocd-image-updater.argoproj.io/image-list: 'content={{ .image }}'
         argocd-image-updater.argoproj.io/content.update-strategy: digest
         argocd-image-updater.argoproj.io/content.helm.image-spec: image
         # The content is mounted as an image volume, outside Argo CD's container list.
