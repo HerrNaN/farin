@@ -1,14 +1,6 @@
 # Static sites
 
-Add the domain and its public OCI image to `values.yaml`.
-
-```yaml
-sites:
-  purl.emycia.com: ghcr.io/herrnan/purl:latest
-  docs.emycia.com: ghcr.io/my-org/docs:stable
-```
-
-Point each domain's DNS at Farin's public Traefik ingress. Argo CD provisions the site and cert-manager obtains its certificate. Farin checks each image reference every two minutes and rolls out a new digest when the reference changes. Use an image `@sha256:…` to pin a specific build. Each site has its own namespace. The Argo CD Application retains its original name, `purl`, to preserve ownership of the existing site during the migration.
+Add new sites to [Farin's site catalog](../../static-sites/values.yaml). Each generated Application uses this chart to serve one site.
 
 ## Kustomize component
 

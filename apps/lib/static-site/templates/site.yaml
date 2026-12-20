@@ -1,12 +1,8 @@
-{{- range $domain, $image := .Values.sites }}
-{{- $namespace := printf "site-%s-%s" (replace "." "-" $domain | trunc 40 | trimAll "-") ($domain | sha256sum | trunc 12) }}
-{{- /* Keep the existing Purl namespace and resource names during migration. */}}
-{{- if eq $domain "purl.emycia.com" }}
-{{- $namespace = "purl" }}
-{{- end }}
-{{- $deployment := $.Files.Get "deployment.yaml" | fromYaml }}
+{{- $namespace := .Release.Namespace }}
+{{- $domain := required "A site domain is required" .Values.domain }}
+{{- $image := required "A site image is required" .Values.image }}
+{{- $deployment := .Files.Get "deployment.yaml" | fromYaml }}
 {{- $_ := set $deployment.metadata "namespace" $namespace }}
-{{- $_ := set $deployment.metadata "annotations" (dict "farin.emycia.com/content-image" $image) }}
 {{- range $deployment.spec.template.spec.volumes }}
   {{- if eq .name "content" }}
     {{- $_ := set .image "reference" $image }}
@@ -63,5 +59,3 @@ spec:
                 name: {{ $namespace }}
                 port:
                   number: 80
-{{ include "static-sites.image-updater" (dict "namespace" $namespace "image" $image "files" $.Files) }}
-{{- end }}

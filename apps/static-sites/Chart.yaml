@@ -1,0 +1,5 @@
+apiVersion: v2
+name: static-sites
+description: The Farin static-site catalog and OCI ApplicationSet generator
+version: 0.1.0
+type: application

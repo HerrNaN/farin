@@ -1,7 +1,7 @@
 apiVersion: argoproj.io/v1alpha1
 kind: Application
 metadata:
-  # Keep the existing Application identity so Argo CD retains ownership of Purl's resources.
+  # Retain this parent Application's identity while Purl's generated Application adopts its site.
   name: purl
   namespace: argocd
   finalizers:
@@ -11,21 +11,14 @@ spec:
   source:
     repoURL: https://github.com/HerrNaN/farin.git
     targetRevision: main
-    path: apps/lib/static-site
+    path: apps/static-sites
     helm:
       releaseName: static-sites
   destination:
     server: https://kubernetes.default.svc
-    namespace: purl
-  ignoreDifferences:
-    - group: apps
-      kind: Deployment
-      name: site
-      jqPathExpressions:
-        - .spec.template.spec.volumes[] | select(.name == "content") | .image.reference
+    namespace: argocd
   syncPolicy:
-    syncOptions:
-      - RespectIgnoreDifferences=true
     automated:
-      prune: true
+      # Retain Purl's existing resources while the generated Application acquires ownership.
+      prune: false
       selfHeal: true

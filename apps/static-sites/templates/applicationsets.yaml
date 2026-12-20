@@ -1,0 +1,51 @@
+{{- range $domain, $image := .Values.sites }}
+{{- $name := printf "site-%s-%s" (replace "." "-" $domain | trunc 40 | trimAll "-") ($domain | sha256sum | trunc 12) }}
+{{- $namespace := $name }}
+{{- if eq $domain "purl.emycia.com" }}
+{{- $namespace = "purl" }}
+{{- end }}
+---
+apiVersion: argoproj.io/v1alpha1
+kind: ApplicationSet
+metadata:
+  name: {{ $name }}
+  namespace: {{ $.Release.Namespace }}
+  annotations:
+    argocd.argoproj.io/sync-wave: "1"
+spec:
+  goTemplate: true
+  goTemplateOptions: [missingkey=error]
+  generators:
+    - plugin:
+        configMapRef:
+          name: static-sites-oci-generator
+        input:
+          parameters:
+            image: {{ $image | quote }}
+        requeueAfterSeconds: 120
+  template:
+    metadata:
+      name: {{ $name }}
+    spec:
+      project: default
+      source:
+        repoURL: https://github.com/HerrNaN/farin.git
+        targetRevision: main
+        path: apps/lib/static-site
+        helm:
+          releaseName: static-site
+          parameters:
+            - name: domain
+              value: {{ $domain | quote }}
+              forceString: true
+            - name: image
+              value: {{ "{{ .image }}" | quote }}
+              forceString: true
+      destination:
+        server: https://kubernetes.default.svc
+        namespace: {{ $namespace }}
+      syncPolicy:
+        automated:
+          prune: true
+          selfHeal: true
+{{- end }}
