@@ -1,5 +1,0 @@
-apiVersion: v2
-name: static-site
-description: A static site backed by an OCI image volume
-version: 0.1.0
-type: application

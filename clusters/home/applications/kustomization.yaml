@@ -5,6 +5,7 @@ resources:
   - cert-manager.yaml
   - letsencrypt-production.yaml
   - hello-world.yaml
+  - argocd-image-updater.yaml
   - static-sites.yaml
   - local-path-provisioner.yaml
   - handlat/preview

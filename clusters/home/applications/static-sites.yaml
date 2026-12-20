@@ -1,41 +1,60 @@
 apiVersion: argoproj.io/v1alpha1
-kind: Application
+kind: ApplicationSet
 metadata:
   name: static-sites
   namespace: argocd
-  finalizers:
-    - resources-finalizer.argocd.argoproj.io
 spec:
-  project: default
-  sources:
-    - repoURL: https://argoproj.github.io/argo-helm
-      chart: argocd-image-updater
-      targetRevision: 1.5.3
-      helm:
-        releaseName: argocd-image-updater
-        valuesObject:
-          createClusterRoles: false
-          config:
-            interval: 5m
-          crds:
-            install: true
-            annotations:
-              # Argo CD installs the CRD automatically before syncing the site policies.
-              argocd.argoproj.io/sync-wave: "-1"
-    - repoURL: https://github.com/HerrNaN/farin.git
-      targetRevision: main
-      path: apps/static-sites
-      helm:
-        releaseName: static-sites
-        valuesObject:
-          sites:
-            purl.emycia.com: ghcr.io/herrnan/purl:latest
-  destination:
-    server: https://kubernetes.default.svc
-    namespace: argocd
-  syncPolicy:
-    retry:
-      limit: 5
-    automated:
-      prune: true
-      selfHeal: true
+  goTemplate: true
+  goTemplateOptions: ["missingkey=error"]
+  generators:
+    - list:
+        elements:
+          - domain: purl.emycia.com
+            image: ghcr.io/herrnan/purl:latest
+  # Image Updater owns the digest override only for sites tracking a tag.
+  ignoreApplicationDifferences:
+    - jqPathExpressions:
+        - 'select(.metadata.labels["farin.emycia.com/track-image"] == "true") | .spec.source.kustomize.images'
+  template:
+    metadata:
+      name: &siteName 'site-{{ .domain | replace "." "-" | trunc 40 | trimSuffix "-" }}-{{ .domain | sha256sum | trunc 12 }}'
+      labels:
+        farin.emycia.com/track-image: '{{ not (contains "@" .image) }}'
+      annotations:
+        argocd-image-updater.argoproj.io/image-list: 'content={{ .image }}{{ if not (contains ":" (base .image)) }}:latest{{ end }}'
+        argocd-image-updater.argoproj.io/content.update-strategy: digest
+        # The content is mounted as an image volume, outside Argo CD's container list.
+        argocd-image-updater.argoproj.io/content.force-update: "true"
+    spec:
+      project: default
+      source:
+        repoURL: https://github.com/HerrNaN/farin.git
+        targetRevision: main
+        path: apps/lib/static-site
+        kustomize:
+          namespace: *siteName
+          patches:
+            - target:
+                kind: Deployment
+                name: site
+              patch: |
+                - op: replace
+                  path: /spec/template/spec/volumes/0/image/reference
+                  value: {{ .image | toJson }}
+            - target:
+                kind: Ingress
+                name: site
+              patch: |
+                - op: replace
+                  path: /spec/rules/0/host
+                  value: {{ .domain | toJson }}
+                - op: replace
+                  path: /spec/tls/0/hosts/0
+                  value: {{ .domain | toJson }}
+      destination:
+        server: https://kubernetes.default.svc
+        namespace: *siteName
+      syncPolicy:
+        automated:
+          prune: true
+          selfHeal: true
