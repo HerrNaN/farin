@@ -5,9 +5,14 @@ resources:
   - namespace.yaml
   - service.yaml
   - ingress.yaml
+  - image-updater.yaml
+configMapGenerator:
+  - name: purl-image-updater
+    files:
+      - update_image.py
 components:
   - ../lib/static-site
 images:
   - name: site-content
     newName: ghcr.io/herrnan/purl
-    newTag: v1.0.0
+    digest: sha256:20df9a87f57d3426019f07a86b609bc3f952d30248b7db87bc75aabc455a955c

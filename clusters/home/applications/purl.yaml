@@ -14,7 +14,16 @@ spec:
   destination:
     server: https://kubernetes.default.svc
     namespace: purl
+  ignoreDifferences:
+    - group: apps
+      kind: Deployment
+      name: site
+      namespace: purl
+      jqPathExpressions:
+        - .spec.template.spec.volumes[] | select(.name == "content") | .image.reference
   syncPolicy:
+    syncOptions:
+      - RespectIgnoreDifferences=true
     automated:
       prune: true
       selfHeal: true
