@@ -1,0 +1,5 @@
+apiVersion: v2
+name: static-sites
+description: Static sites backed by OCI image volumes
+version: 0.1.0
+type: application

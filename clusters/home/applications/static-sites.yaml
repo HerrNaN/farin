@@ -1,6 +1,7 @@
 apiVersion: argoproj.io/v1alpha1
 kind: Application
 metadata:
+  # Keep the existing Application identity so Argo CD retains ownership of Purl's resources.
   name: purl
   namespace: argocd
   finalizers:
@@ -10,7 +11,9 @@ spec:
   source:
     repoURL: https://github.com/HerrNaN/farin.git
     targetRevision: main
-    path: apps/purl
+    path: apps/lib/static-site
+    helm:
+      releaseName: static-sites
   destination:
     server: https://kubernetes.default.svc
     namespace: purl
@@ -18,7 +21,6 @@ spec:
     - group: apps
       kind: Deployment
       name: site
-      namespace: purl
       jqPathExpressions:
         - .spec.template.spec.volumes[] | select(.name == "content") | .image.reference
   syncPolicy:

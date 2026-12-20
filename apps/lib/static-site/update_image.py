@@ -1,47 +1,30 @@
 import json
+import os
 import re
 import ssl
 from pathlib import Path
-from urllib.parse import urlencode
 from urllib.request import Request, urlopen
 
 
-REGISTRY = "https://ghcr.io"
-REPOSITORY = "herrnan/purl"
-MANIFEST_TYPES = ", ".join((
-    "application/vnd.oci.image.manifest.v1+json",
-    "application/vnd.oci.image.index.v1+json",
-    "application/vnd.docker.distribution.manifest.v2+json",
-    "application/vnd.docker.distribution.manifest.list.v2+json",
-))
 ACCOUNT_DIR = Path("/var/run/secrets/kubernetes.io/serviceaccount")
-DEPLOYMENT = "https://kubernetes.default.svc/apis/apps/v1/namespaces/purl/deployments/site"
+SOURCE_ANNOTATION = "farin.emycia.com/content-image"
 
 
-def published_image():
-    query = urlencode({"service": "ghcr.io", "scope": f"repository:{REPOSITORY}:pull"})
-    with urlopen(f"{REGISTRY}/token?{query}", timeout=10) as response:
-        token = json.load(response)["token"]
+def update_deployment(namespace, source, image):
+    if not re.fullmatch(r"[^@\s]+@sha256:[0-9a-f]{64}", image):
+        raise ValueError("The resolved OCI reference must include an image digest")
 
-    request = Request(
-        f"{REGISTRY}/v2/{REPOSITORY}/manifests/latest",
-        method="HEAD",
-        headers={"Authorization": f"Bearer {token}", "Accept": MANIFEST_TYPES},
-    )
-    with urlopen(request, timeout=10) as response:
-        digest = response.headers.get("Docker-Content-Digest", "")
-    if not re.fullmatch(r"sha256:[0-9a-f]{64}", digest):
-        raise ValueError("GHCR did not return a valid image digest")
-    return f"ghcr.io/{REPOSITORY}@{digest}"
-
-
-def update_deployment(image):
+    endpoint = f"https://kubernetes.default.svc/apis/apps/v1/namespaces/{namespace}/deployments/site"
     tls = ssl.create_default_context(cafile=str(ACCOUNT_DIR / "ca.crt"))
     token = (ACCOUNT_DIR / "token").read_text().strip()
     headers = {"Authorization": f"Bearer {token}"}
-    request = Request(DEPLOYMENT, headers=headers)
+    request = Request(endpoint, headers=headers)
     with urlopen(request, context=tls, timeout=10) as response:
         deployment = json.load(response)
+
+    if deployment["metadata"].get("annotations", {}).get(SOURCE_ANNOTATION) != source:
+        print("The Deployment uses a different OCI source. Waiting for the next run.")
+        return
 
     volumes = deployment["spec"]["template"]["spec"]["volumes"]
     content = next(volume for volume in volumes if volume["name"] == "content")
@@ -57,7 +40,7 @@ def update_deployment(image):
         ]}}},
     }
     request = Request(
-        DEPLOYMENT,
+        endpoint,
         method="PATCH",
         headers={**headers, "Content-Type": "application/strategic-merge-patch+json"},
         data=json.dumps(patch).encode(),
@@ -67,4 +50,8 @@ def update_deployment(image):
 
 
 if __name__ == "__main__":
-    update_deployment(published_image())
+    update_deployment(
+        os.environ["POD_NAMESPACE"],
+        os.environ["CONTENT_IMAGE"],
+        Path("/release/image").read_text().strip(),
+    )
