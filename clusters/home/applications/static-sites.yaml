@@ -1,8 +1,7 @@
 apiVersion: argoproj.io/v1alpha1
 kind: Application
 metadata:
-  # Retain this parent Application's identity while Purl's generated Application adopts its site.
-  name: purl
+  name: static-sites
   namespace: argocd
   finalizers:
     - resources-finalizer.argocd.argoproj.io
@@ -30,9 +29,6 @@ spec:
         valuesObject:
           sites:
             purl.emycia.com: ghcr.io/herrnan/purl:latest
-          # Keep the existing Purl namespace during adoption.
-          namespaceOverrides:
-            purl.emycia.com: purl
   destination:
     server: https://kubernetes.default.svc
     namespace: argocd
@@ -40,6 +36,5 @@ spec:
     retry:
       limit: 5
     automated:
-      # Retain Purl's existing resources while the generated Application acquires ownership.
-      prune: false
+      prune: true
       selfHeal: true

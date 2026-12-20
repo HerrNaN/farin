@@ -43,7 +43,7 @@ spec:
             image: {{ $image | quote }}
       destination:
         server: https://kubernetes.default.svc
-        namespace: {{ index $.Values.namespaceOverrides $domain | default $name | quote }}
+        namespace: {{ "{{ .name }}" | quote }}
       syncPolicy:
         automated:
           prune: true

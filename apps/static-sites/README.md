@@ -15,8 +15,6 @@ The home Application installs Argo CD Image Updater and its CRD. The controller 
 
 Publish to the same tag to deploy a new build. Public images need no registry secret, webhook, or Git write access. The override lives in Argo CD and is resolved again if the Application is recreated. To keep a build fixed, specify the image with an `@sha256:…` digest. Pinned sites have no update policy.
 
-## Purl migration
+## Removing a site
 
-The parent Application keeps its existing name, `purl`. The `namespaceOverrides` entry keeps Purl in its original namespace. New sites get a generated namespace automatically.
-
-Parent pruning is disabled during adoption to protect the existing Purl resources. Once the generated Application owns the namespace, Deployment, Service, and Ingress, enable parent pruning in the home cluster Application. Until then, removing an entry from Git leaves its ApplicationSet and update policy in place.
+Remove its entry from `sites`. Argo CD prunes the ApplicationSet and update policy. Deleting the generated Application also deletes the site's namespace and its contents.
