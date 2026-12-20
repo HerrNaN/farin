@@ -16,8 +16,7 @@ spec:
         - /spec/source/helm/parameters
   template:
     metadata:
-      # The hash distinguishes domains that share a shortened namespace prefix.
-      name: &siteName 'site-{{ .domain | replace "." "-" | trunc 40 | trimSuffix "-" }}-{{ .domain | sha256sum | trunc 12 }}'
+      name: &siteName 'site-{{ .domain | replace "." "-" }}'
       labels:
         app.kubernetes.io/part-of: static-sites
       annotations:
