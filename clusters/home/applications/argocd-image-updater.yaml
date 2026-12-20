@@ -32,7 +32,7 @@ spec:
                 - namePattern: "site-*"
                   labelSelectors:
                     matchLabels:
-                      farin.emycia.com/track-image: "true"
+                      app.kubernetes.io/part-of: static-sites
                   useAnnotations: true
   destination:
     server: https://kubernetes.default.svc
