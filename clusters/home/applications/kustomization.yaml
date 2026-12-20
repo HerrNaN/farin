@@ -5,6 +5,7 @@ resources:
   - cert-manager.yaml
   - letsencrypt-production.yaml
   - hello-world.yaml
+  - purl.yaml
   - local-path-provisioner.yaml
   - handlat/preview
   - handlat/production
