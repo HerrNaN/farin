@@ -7,7 +7,6 @@ metadata:
     - resources-finalizer.argocd.argoproj.io
 spec:
   project: default
-  # Install the ImageUpdater CRD in the same sync as the policies that use it.
   sources:
     - repoURL: https://argoproj.github.io/argo-helm
       chart: argocd-image-updater
@@ -19,7 +18,9 @@ spec:
           config:
             interval: 5m
           crds:
+            install: true
             annotations:
+              # Argo CD installs the CRD automatically before syncing the site policies.
               argocd.argoproj.io/sync-wave: "-1"
     - repoURL: https://github.com/HerrNaN/farin.git
       targetRevision: main
