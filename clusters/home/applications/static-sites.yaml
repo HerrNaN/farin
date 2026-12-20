@@ -9,3 +9,5 @@ spec:
         elements:
           - domain: purl.emycia.com
             image: ghcr.io/herrnan/purl:latest
+          - domain: puzzles.emycia.com
+            image: ghcr.io/herrnan/puzzle-games:latest
